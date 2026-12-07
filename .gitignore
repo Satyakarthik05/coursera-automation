@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Environment & OS
+.env
+.env.*
+.DS_Store
+Thumbs.db
+
+# Runtime data & persistent browser session (contains Coursera login/session cookies)
+browser_profile/
+data/
+
+# IDE
+.vscode/
+.idea/

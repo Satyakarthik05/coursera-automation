@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coursera Automation Studio</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">Coursera Educator Admin • Live Playwright &amp; FFmpeg Automation</div>
+        <h1 id="courseTitle">No Course Loaded</h1>
+        <div class="meta-row">
+          <span class="pill status-new" id="courseStatus">Awaiting TOC</span>
+          <span class="progress-text" id="progressText">0 / 0 steps completed</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="toggle-chip" title="Ask for explicit approval before running any automation step">
+          <input type="checkbox" id="askPermissionToggle" checked />
+          <span>Ask Permission</span>
+        </label>
+        <input type="file" id="tocFileInput" accept=".xlsx,.xlsm,.csv,.json" hidden />
+        <button type="button" class="btn secondary" id="openExistingCourseBtn">Select Existing Course</button>
+        <button type="button" class="btn primary" id="importTocBtn">Import TOC (.xlsx/.csv/.json)</button>
+        <button type="button" class="btn secondary hidden" id="clearCourseBtn">Clear Course</button>
+      </div>
+    </header>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressBarFill"></div>
+    </div>
+
+    <main class="content">
+      <section class="panel empty-state" id="emptyStatePanel">
+        <h2>Import Your Real Course TOC</h2>
+        <p class="hint">
+          No sample or dummy data is loaded. Upload your Excel (<code>.xlsx</code> / <code>.xlsm</code>),
+          <code>.csv</code>, or <code>.json</code> Table of Contents to generate a live automation plan.
+        </p>
+        <div class="toc-columns-hint">
+          <strong>Supported TOC columns:</strong>
+          <code>Coursera Name</code>, <code>Module Name</code>, <code>Lesson Name</code>,
+          <code>Video Name</code>, <code>Video Path</code>, <code>Lead Message</code>,
+          <code>Intro Only</code>, <code>Module Description</code>, <code>Learning Objectives</code>
+        </div>
+        <div class="empty-actions">
+          <button type="button" class="btn primary" id="emptyImportBtn">Choose TOC File</button>
+          <button type="button" class="btn secondary" id="emptyExistingCourseBtn">Select Existing Coursera Course</button>
+        </div>
+      </section>
+
+      <div id="workspacePanels" class="hidden">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Live Automation Configuration</h2>
+            <span class="hint">Paths and target URL used by Playwright &amp; FFmpeg during execution.</span>
+          </div>
+          <div class="config-grid">
+            <label class="config-field">
+              <span>Coursera Educator Admin URL</span>
+              <input type="url" id="courseraUrlInput" placeholder="https://www.coursera.org/admin/simplilearn/home/courses" />
+            </label>
+            <label class="config-field">
+              <span>Video Base Folder (for relative TOC paths)</span>
+              <input type="text" id="videoBaseDirInput" placeholder="C:\Videos\CourseName" />
+            </label>
+            <label class="config-field">
+              <span>Lead Message Clip Path (.mp4)</span>
+              <input type="text" id="leadClipPathInput" placeholder="C:\Videos\lead_message.mp4" />
+            </label>
+          </div>
+          <div class="config-actions">
+            <button type="button" class="btn secondary" id="saveConfigBtn">Save Configuration</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>1. Course Setup &amp; Browser Session</h2>
+            <span class="hint">Runs live Chromium via Playwright with a persistent profile.</span>
+          </div>
+          <div class="steps-list" id="courseStepsList"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>2. Modules &amp; Lessons Breakdown</h2>
+            <span class="hint">Expandable modules &amp; lessons showing every detected item, type, duration, publication status, and automation trigger.</span>
+          </div>
+          <div class="summary-grid" id="courseSummaryGrid"></div>
+          <div id="modulesContainer"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>3. Final Self-Review &amp; Launch Readiness</h2>
+            <span class="hint">Audit live DOM for remaining drafts before notifying CSM.</span>
+          </div>
+          <div class="steps-list" id="finalStepsList"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Activity Log</h2>
+          </div>
+          <pre class="log-box" id="logBox"></pre>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Permission Modal -->
+  <div class="modal-backdrop hidden" id="permissionModal">
+    <div class="modal">
+      <div class="modal-eyebrow">Permission Required</div>
+      <h3 id="modalTitle">Approve Live Automation Step?</h3>
+      <p id="modalDesc"></p>
+      <div class="modal-params-label">Parameters &amp; Settings:</div>
+      <pre class="modal-params" id="modalParams"></pre>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" id="modalCancelBtn">Cancel</button>
+        <button type="button" class="btn primary" id="modalApproveBtn">Approve &amp; Run Live</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Existing Course Picker Modal -->
+  <div class="modal-backdrop hidden" id="existingCourseModal">
+    <div class="modal modal-wide">
+      <div class="modal-eyebrow">Coursera Educator Admin</div>
+      <h3>Select Existing Course</h3>
+      <p>
+        Already created your course, modules, lessons, and videos on Coursera?
+        Scan your Coursera Teach dashboard or paste your course URL to pull its modules and lessons and automate assignments.
+      </p>
+
+      <div class="existing-toolbar">
+        <input type="url" id="teachDashboardUrlInput" value="https://www.coursera.org/admin/simplilearn/home/courses" placeholder="https://www.coursera.org/admin/simplilearn/home/courses" />
+        <input type="text" id="courseSearchInput" placeholder="Course name to search (optional)" />
+        <button type="button" class="btn primary" id="scanCoursesBtn">Scan &amp; Search Courses</button>
+      </div>
+
+      <div class="existing-direct-row">
+        <input type="url" id="directCourseUrlInput" placeholder="Or paste direct Coursera Course URL (https://www.coursera.org/teach/...)" />
+        <button type="button" class="btn secondary" id="loadDirectCourseBtn">Load from URL</button>
+      </div>
+
+      <div id="existingCourseStatus" class="hint" style="margin-top: 10px;"></div>
+      <div id="existingCoursesList" class="existing-courses-list"></div>
+
+      <div class="modal-actions" style="margin-top: 16px;">
+        <button type="button" class="btn secondary" id="existingCourseCloseBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
